@@ -381,6 +381,7 @@ export enum MenuKeys {
   Share = 'share',
   ShareByEmail = 'share_by_email',
   CopyLink = 'copy_link',
+  CopyFullscreenLink = 'copy_fullscreen_link',
   Download = 'download',
   SaveModal = 'save_modal',
   RefreshDashboard = 'refresh_dashboard',

@@ -77,4 +77,5 @@ export enum DashboardStandaloneMode {
   HideNav = 1,
   HideNavAndTitle = 2,
   Report = 3,
+  Presentation = 4,
 }

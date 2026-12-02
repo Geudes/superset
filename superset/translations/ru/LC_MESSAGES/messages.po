@@ -3568,6 +3568,9 @@ msgstr "Скопировать код в буфер обмена"
 msgid "Copy of %s"
 msgstr "Копия %s"
 
+msgid "Copy fullscreen link"
+msgstr "Скопировать ссылку на полноэкранный просмотр"
+
 msgid "Copy partition query to clipboard"
 msgstr "Скопировать часть запроса в буфер обмена"
 

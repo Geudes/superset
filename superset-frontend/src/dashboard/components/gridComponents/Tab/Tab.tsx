@@ -36,6 +36,9 @@ import getChartIdsFromComponent from 'src/dashboard/util/getChartIdsFromComponen
 import DashboardComponent from 'src/dashboard/containers/DashboardComponent';
 import AnchorLink from 'src/dashboard/components/AnchorLink';
 import { Typography } from '@superset-ui/core/components/Typography';
+import { URL_PARAMS } from 'src/constants';
+import { DashboardStandaloneMode } from 'src/dashboard/util/constants';
+import { getUrlParam } from 'src/utils/urlUtils';
 import {
   useIsAutoRefreshing,
   useIsRefreshInFlight,
@@ -154,6 +157,9 @@ const Tab = (props: TabProps): ReactElement => {
   const canEdit = useSelector(
     (state: RootState) => state.dashboardInfo.dash_edit_perm,
   );
+  const canEditFromEmptyState =
+    canEdit &&
+    getUrlParam(URL_PARAMS.standalone) !== DashboardStandaloneMode.Presentation;
   const dashboardLayout = useSelector(
     (state: RootState) => state.dashboardLayout.present,
   );
@@ -328,7 +334,7 @@ const Tab = (props: TabProps): ReactElement => {
                       : t('There are no components added to this tab')
                   }
                   description={
-                    canEdit &&
+                    canEditFromEmptyState &&
                     (editMode ? (
                       <span>
                         {t('You can')}{' '}
@@ -412,7 +418,7 @@ const Tab = (props: TabProps): ReactElement => {
     props.setDirectPathToChild,
     props.updateComponents,
     handleHoverTab,
-    canEdit,
+    canEditFromEmptyState,
     handleChangeTab,
     handleChangeText,
     handleDrop,

@@ -41,7 +41,10 @@ import {
 } from 'spec/fixtures/mockDashboardLayout';
 import { storeWithState } from 'spec/fixtures/mockStore';
 import mockState from 'spec/fixtures/mockState';
-import { DASHBOARD_ROOT_ID } from 'src/dashboard/util/constants';
+import {
+  DASHBOARD_ROOT_ID,
+  DashboardStandaloneMode,
+} from 'src/dashboard/util/constants';
 import * as useNativeFiltersModule from './state';
 
 fetchMock.get('glob:*/csstemplateasyncmodelview/api/read', {});
@@ -161,6 +164,45 @@ describe('DashboardBuilder', () => {
     const { queryByTestId } = setup();
     const header = queryByTestId('dashboard-header-container');
     expect(header).toBeInTheDocument();
+  });
+
+  test('shows dashboard tabs and content without management controls in presentation mode', async () => {
+    const originalUrl = window.location.href;
+    window.history.replaceState(
+      null,
+      '',
+      `?standalone=${DashboardStandaloneMode.Presentation}`,
+    );
+    const nativeFiltersSpy = jest
+      .spyOn(useNativeFiltersModule, 'useNativeFilters')
+      .mockReturnValue({
+        showDashboard: true,
+        missingInitialFilters: [],
+        dashboardFiltersOpen: true,
+        toggleDashboardFiltersOpen: jest.fn(),
+        nativeFiltersEnabled: true,
+      });
+
+    try {
+      setup({
+        dashboardLayout: undoableDashboardLayoutWithTabs,
+        dashboardInfo: {
+          ...mockState.dashboardInfo,
+          dash_edit_perm: true,
+        },
+      });
+
+      expect(await screen.findByRole('tab', { name: 'tab1' })).toBeVisible();
+      expect(screen.getByTestId('grid-container')).toBeVisible();
+      expect(
+        screen.queryByTestId('dashboard-header-container'),
+      ).not.toBeInTheDocument();
+      expect(screen.getByTestId('dashboard-filters-panel')).not.toBeVisible();
+      expect(screen.getByTestId('mock-filter-bar')).not.toBeVisible();
+    } finally {
+      nativeFiltersSpy.mockRestore();
+      window.history.replaceState(null, '', originalUrl);
+    }
   });
 
   test('should render a Sticky top-level Tabs if the dashboard has tabs', async () => {

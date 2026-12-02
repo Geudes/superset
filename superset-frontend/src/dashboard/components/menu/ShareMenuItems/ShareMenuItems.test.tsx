@@ -27,6 +27,7 @@ import {
 import * as copyTextToClipboard from 'src/utils/copy';
 import fetchMock from 'fetch-mock';
 import { ComponentProps } from 'react';
+import { DashboardStandaloneMode } from 'src/dashboard/util/constants';
 import { useShareMenuItems, ShareMenuItemProps } from '.';
 
 const spy = jest.spyOn(copyTextToClipboard, 'default');
@@ -89,6 +90,50 @@ test('Should render menu items', () => {
   );
   expect(screen.getByText('Copy dashboard URL')).toBeInTheDocument();
   expect(screen.getByText('Share dashboard by email')).toBeInTheDocument();
+  expect(screen.queryByText('Copy fullscreen link')).not.toBeInTheDocument();
+});
+
+test('copies a presentation permalink with the current filters and tabs', async () => {
+  const clipboard = jest.fn();
+  spy.mockImplementation(async generateUrl => {
+    clipboard(await generateUrl());
+  });
+  Object.defineProperty(window.location, 'search', {
+    value: '?standalone=1&region=west&edit=true',
+  });
+  const props = createProps();
+  const dataMask = { region: { filterState: { value: ['West'] } } };
+  const activeTabs = ['TAB-west'];
+
+  render(
+    <MenuWrapper
+      selectable={false}
+      forceSubMenuRender
+      shareProps={{
+        ...props,
+        showFullscreenLink: true,
+        dashboardComponentId: activeTabs[0],
+      }}
+    />,
+    {
+      useRedux: true,
+      initialState: { dataMask, dashboardState: { activeTabs } },
+    },
+  );
+
+  await userEvent.click(screen.getByText('Copy fullscreen link'));
+
+  await waitFor(() => expect(props.addSuccessToast).toHaveBeenCalledTimes(1));
+  expect(clipboard).toHaveBeenCalledWith(
+    `http://localhost/superset/dashboard/p/123/?standalone=${DashboardStandaloneMode.Presentation}`,
+  );
+  const request = fetchMock.callHistory.lastCall(postDashboardPermalinkMockUrl);
+  expect(JSON.parse(request?.options?.body as string)).toEqual({
+    dataMask,
+    activeTabs,
+    anchor: activeTabs[0],
+    urlParams: [['region', 'west']],
+  });
 });
 
 test('Click on "Copy dashboard URL" and succeed', async () => {

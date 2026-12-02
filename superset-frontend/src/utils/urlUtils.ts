@@ -228,6 +228,7 @@ export async function getDashboardPermalink({
   anchor, // the anchor part of the link which corresponds to the tab/chart id
   chartStates, // chart-level customizations (optional)
   includeChartState = false, // whether to include chart state in permalink (FALSE by default)
+  standalone,
 }: {
   dashboardId: string | number;
   /**
@@ -251,9 +252,15 @@ export async function getDashboardPermalink({
    * Whether to include chart state in the permalink (default: false)
    */
   includeChartState?: boolean;
+  /**
+   * Override the current standalone mode in the copied link.
+   */
+  standalone?: number;
 }): Promise<PermalinkResult> {
   const payload: JsonObject = {
-    urlParams: getDashboardUrlParams(),
+    urlParams: getDashboardUrlParams(
+      standalone === undefined ? [] : [URL_PARAMS.standalone.name],
+    ),
     dataMask,
     activeTabs,
     anchor,
@@ -268,7 +275,13 @@ export async function getDashboardPermalink({
     `/api/v1/dashboard/${dashboardId}/permalink`,
     payload,
   );
-  return resolvePermalinkUrl(result);
+  const permalink = await resolvePermalinkUrl(result);
+  if (standalone === undefined || !permalink.url) {
+    return permalink;
+  }
+  const url = new URL(permalink.url, window.location.origin);
+  url.searchParams.set(URL_PARAMS.standalone.name, String(standalone));
+  return { ...permalink, url: url.toString() };
 }
 
 const externalUrlRegex =
