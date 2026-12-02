@@ -47,7 +47,7 @@ import {
   LOG_ACTIONS_EXPORT_XLSX_DASHBOARD_CHART,
   LOG_ACTIONS_FORCE_REFRESH_CHART,
 } from 'src/logger/LogUtils';
-import { DEFAULT_CSV_STREAMING_ROW_THRESHOLD } from 'src/constants';
+import { DEFAULT_CSV_STREAMING_ROW_THRESHOLD, URL_PARAMS } from 'src/constants';
 import { enforceSharedLabelsColorsArray } from 'src/utils/colorScheme';
 import exportPivotExcel from 'src/utils/downloadAsPivotExcel';
 import type { RootState, Datasource, Slice } from 'src/dashboard/types';
@@ -56,8 +56,10 @@ import {
   hasChartStateConverter,
 } from '../../../util/chartStateConverter';
 import { useIsAutoRefreshing } from 'src/dashboard/contexts/AutoRefreshContext';
+import { DashboardStandaloneMode } from 'src/dashboard/util/constants';
+import { getUrlParam } from 'src/utils/urlUtils';
 
-import SliceHeader from '../../SliceHeader';
+import SliceHeader, { SliceHeaderTitle } from '../../SliceHeader';
 import MissingChart from '../../MissingChart';
 
 import {
@@ -164,6 +166,8 @@ const createOwnStateWithChartState = (
 
 const Chart = (props: ChartProps) => {
   const dispatch = useDispatch();
+  const isPresentation =
+    getUrlParam(URL_PARAMS.standalone) === DashboardStandaloneMode.Presentation;
   const descriptionRef = useRef<HTMLDivElement>(null);
   const headerRef = useRef<HTMLDivElement>(null);
 
@@ -200,10 +204,11 @@ const Chart = (props: ChartProps) => {
   const editMode = useSelector(
     (state: RootState) => state.dashboardState.editMode,
   );
-  const isExpanded = useSelector(
+  const descriptionExpanded = useSelector(
     (state: RootState) =>
       !!(state.dashboardState as JsonObject).expandedSlices?.[props.id],
   );
+  const isExpanded = descriptionExpanded && !isPresentation;
   const supersetCanExplore = useSelector(
     (state: RootState) =>
       !!(state.dashboardInfo as JsonObject).superset_can_explore,
@@ -656,49 +661,58 @@ const Chart = (props: ChartProps) => {
       data-test-viz-type={slice.viz_type}
       data-test-chart-name={slice.slice_name}
     >
-      <SliceHeader
-        ref={headerRef}
-        slice={sliceForHeader}
-        isExpanded={isExpanded}
-        isCached={isCached as boolean[]}
-        cachedDttm={cachedDttm as string[]}
-        queriedDttm={queriedDttm as string | null | undefined}
-        updatedDttm={chartUpdateEndTime ?? null}
-        toggleExpandSlice={boundActionCreators.toggleExpandSlice}
-        forceRefresh={forceRefresh}
-        editMode={editMode}
-        annotationQuery={annotationQuery}
-        logExploreChart={logExploreChart}
-        logEvent={boundActionCreators.logEvent}
-        exportCSV={exportCSV}
-        exportPivotCSV={exportPivotCSV}
-        exportXLSX={exportXLSX}
-        exportFullCSV={exportFullCSV}
-        exportFullXLSX={exportFullXLSX}
-        updateSliceName={(name: string) =>
-          props.updateSliceName(props.id, name)
-        }
-        sliceName={props.sliceName}
-        supersetCanExplore={supersetCanExplore}
-        supersetCanShare={supersetCanShare}
-        supersetCanCSV={supersetCanCSV}
-        componentId={props.componentId}
-        dashboardId={props.dashboardId}
-        filters={getActiveFilters() || EMPTY_OBJECT}
-        addSuccessToast={boundActionCreators.addSuccessToast}
-        addDangerToast={boundActionCreators.addDangerToast}
-        handleToggleFullSize={props.handleToggleFullSize}
-        isFullSize={props.isFullSize}
-        chartStatus={chartStatus || ''}
-        formData={
-          formData as unknown as import('@superset-ui/core').QueryFormData
-        }
-        exploreUrl=""
-        width={width}
-        height={getHeaderHeight()}
-        exportPivotExcel={exportPivotExcel as unknown as (arg0: string) => void}
-        chartHolderRef={props.chartHolderRef}
-      />
+      {isPresentation ? (
+        <SliceHeaderTitle
+          ref={headerRef}
+          title={props.sliceName || slice.slice_name}
+        />
+      ) : (
+        <SliceHeader
+          ref={headerRef}
+          slice={sliceForHeader}
+          isExpanded={isExpanded}
+          isCached={isCached as boolean[]}
+          cachedDttm={cachedDttm as string[]}
+          queriedDttm={queriedDttm as string | null | undefined}
+          updatedDttm={chartUpdateEndTime ?? null}
+          toggleExpandSlice={boundActionCreators.toggleExpandSlice}
+          forceRefresh={forceRefresh}
+          editMode={editMode}
+          annotationQuery={annotationQuery}
+          logExploreChart={logExploreChart}
+          logEvent={boundActionCreators.logEvent}
+          exportCSV={exportCSV}
+          exportPivotCSV={exportPivotCSV}
+          exportXLSX={exportXLSX}
+          exportFullCSV={exportFullCSV}
+          exportFullXLSX={exportFullXLSX}
+          updateSliceName={(name: string) =>
+            props.updateSliceName(props.id, name)
+          }
+          sliceName={props.sliceName}
+          supersetCanExplore={supersetCanExplore}
+          supersetCanShare={supersetCanShare}
+          supersetCanCSV={supersetCanCSV}
+          componentId={props.componentId}
+          dashboardId={props.dashboardId}
+          filters={getActiveFilters() || EMPTY_OBJECT}
+          addSuccessToast={boundActionCreators.addSuccessToast}
+          addDangerToast={boundActionCreators.addDangerToast}
+          handleToggleFullSize={props.handleToggleFullSize}
+          isFullSize={props.isFullSize}
+          chartStatus={chartStatus || ''}
+          formData={
+            formData as unknown as import('@superset-ui/core').QueryFormData
+          }
+          exploreUrl=""
+          width={width}
+          height={getHeaderHeight()}
+          exportPivotExcel={
+            exportPivotExcel as unknown as (arg0: string) => void
+          }
+          chartHolderRef={props.chartHolderRef}
+        />
+      )}
 
       {/*
           This usage of dangerouslySetInnerHTML is safe since it is being used to render
@@ -735,9 +749,9 @@ const Chart = (props: ChartProps) => {
         <ChartContainer
           width={width}
           height={getChartHeight()}
-          addFilter={addFilter}
-          onFilterMenuOpen={handleFilterMenuOpen}
-          onFilterMenuClose={handleFilterMenuClose}
+          addFilter={isPresentation ? undefined : addFilter}
+          onFilterMenuOpen={isPresentation ? undefined : handleFilterMenuOpen}
+          onFilterMenuClose={isPresentation ? undefined : handleFilterMenuClose}
           annotationData={chart.annotationData ?? undefined}
           chartAlert={chart.chartAlert ?? undefined}
           chartId={props.id}
@@ -769,7 +783,8 @@ const Chart = (props: ChartProps) => {
             datasetsStatus as 'loading' | 'error' | 'complete' | undefined
           }
           isInView={props.isInView}
-          emitCrossFilters={emitCrossFilters}
+          emitCrossFilters={!isPresentation && emitCrossFilters}
+          disableContextMenu={isPresentation}
           onChartStateChange={handleChartStateChange}
           suppressLoadingSpinner={suppressLoadingSpinner}
           filterState={dataMask[props.id]?.filterState}
@@ -780,17 +795,19 @@ const Chart = (props: ChartProps) => {
         <LastQueriedLabel queriedDttm={queriedDttm} />
       )}
 
-      <StreamingExportModal
-        visible={isStreamingModalVisible}
-        onCancel={() => {
-          cancelExport();
-          setIsStreamingModalVisible(false);
-          resetExport();
-        }}
-        onRetry={retryExport}
-        onDownload={handleDownloadComplete}
-        progress={progress}
-      />
+      {!isPresentation && (
+        <StreamingExportModal
+          visible={isStreamingModalVisible}
+          onCancel={() => {
+            cancelExport();
+            setIsStreamingModalVisible(false);
+            resetExport();
+          }}
+          onRetry={retryExport}
+          onDownload={handleDownloadComplete}
+          progress={progress}
+        />
+      )}
     </SliceContainer>
   );
 };

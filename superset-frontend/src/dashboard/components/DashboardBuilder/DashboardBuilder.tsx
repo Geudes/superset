@@ -418,10 +418,14 @@ const DashboardBuilder = () => {
       : undefined;
   const standaloneMode = getUrlParam(URL_PARAMS.standalone);
   const isReport = standaloneMode === DashboardStandaloneMode.Report;
+  const isPresentation =
+    standaloneMode === DashboardStandaloneMode.Presentation;
   const hideDashboardHeader =
     uiConfig.hideTitle ||
     standaloneMode === DashboardStandaloneMode.HideNavAndTitle ||
-    isReport;
+    isReport ||
+    isPresentation;
+  const hideFilterBar = isReport || isPresentation;
 
   const [barTopOffset, setBarTopOffset] = useState(0);
   const [currentFilterBarWidth, setCurrentFilterBarWidth] = useState(
@@ -473,6 +477,7 @@ const DashboardBuilder = () => {
       marginLeft:
         dashboardFiltersOpen ||
         editMode ||
+        isPresentation ||
         !nativeFiltersEnabled ||
         filterBarOrientation === FilterBarOrientation.Horizontal
           ? 0
@@ -482,6 +487,7 @@ const DashboardBuilder = () => {
       dashboardFiltersOpen,
       editMode,
       filterBarOrientation,
+      isPresentation,
       nativeFiltersEnabled,
     ],
   );
@@ -515,12 +521,12 @@ const DashboardBuilder = () => {
           filterBarOrientation === FilterBarOrientation.Horizontal && (
             <FilterBar
               orientation={FilterBarOrientation.Horizontal}
-              hidden={isReport}
+              hidden={hideFilterBar}
             />
           )}
       </>
     ),
-    [hideDashboardHeader, showFilterBar, filterBarOrientation, isReport],
+    [hideDashboardHeader, showFilterBar, filterBarOrientation, hideFilterBar],
   );
 
   const renderDraggableContent = useCallback(
@@ -576,19 +582,20 @@ const DashboardBuilder = () => {
       const filterBarWidth = dashboardFiltersOpen
         ? adjustedWidth
         : CLOSED_FILTER_BAR_WIDTH;
-      if (filterBarWidth !== currentFilterBarWidth) {
+      if (!isPresentation && filterBarWidth !== currentFilterBarWidth) {
         setCurrentFilterBarWidth(filterBarWidth);
       }
       return (
         <FiltersPanel
           width={filterBarWidth}
-          hidden={isReport}
+          hidden={hideFilterBar}
           data-test="dashboard-filters-panel"
         >
           <StickyPanel ref={containerRef} width={filterBarWidth}>
             <ErrorBoundary>
               <FilterBar
                 orientation={FilterBarOrientation.Vertical}
+                hidden={isPresentation}
                 verticalConfig={{
                   filtersOpen: dashboardFiltersOpen,
                   toggleFiltersBar: toggleDashboardFiltersOpen,
@@ -607,19 +614,24 @@ const DashboardBuilder = () => {
       toggleDashboardFiltersOpen,
       filterBarHeight,
       filterBarOffset,
-      isReport,
+      hideFilterBar,
+      isPresentation,
     ],
   );
 
-  const isVerticalFilterBarVisible =
+  const hasVerticalFilterBar =
     showFilterBar && filterBarOrientation === FilterBarOrientation.Vertical;
-  const headerFilterBarWidth = isVerticalFilterBarVisible
-    ? currentFilterBarWidth
-    : 0;
+  const headerFilterBarWidth =
+    hasVerticalFilterBar && !isPresentation ? currentFilterBarWidth : 0;
+  const canEditFromEmptyState = canEdit && !isPresentation;
 
   return (
     <DashboardWrapper>
-      {isVerticalFilterBarVisible && (
+      {/* Keep filter initialization mounted without the sidebar resize handle. */}
+      {hasVerticalFilterBar && isPresentation && (
+        <div hidden>{renderChild(OPEN_FILTER_BAR_WIDTH)}</div>
+      )}
+      {hasVerticalFilterBar && !isPresentation && (
         <ResizableSidebar
           id={`dashboard:${dashboardId}`}
           enable={dashboardFiltersOpen}
@@ -661,12 +673,12 @@ const DashboardBuilder = () => {
               title={t('There are no charts added to this dashboard')}
               size="large"
               description={
-                canEdit &&
+                canEditFromEmptyState &&
                 t(
                   'Go to the edit mode to configure the dashboard and add charts',
                 )
               }
-              buttonText={canEdit && t('Edit the dashboard')}
+              buttonText={canEditFromEmptyState && t('Edit the dashboard')}
               buttonAction={() => {
                 dispatch(setEditMode(true));
                 dispatch(clearDashboardHistory());

@@ -29,6 +29,7 @@ import {
   waitFor,
   fireEvent,
   userEvent,
+  within,
 } from 'spec/helpers/testing-library';
 import { nativeFiltersInfo } from 'src/dashboard/fixtures/mockNativeFilters';
 import newComponentFactory from 'src/dashboard/util/newComponentFactory';
@@ -40,7 +41,11 @@ import {
   ROW_TYPE,
 } from '../../../util/componentTypes';
 import ChartHolder, { CHART_MARGIN } from './ChartHolder';
-import { GRID_BASE_UNIT, GRID_GUTTER_SIZE } from '../../../util/constants';
+import {
+  DashboardStandaloneMode,
+  GRID_BASE_UNIT,
+  GRID_GUTTER_SIZE,
+} from '../../../util/constants';
 
 const DEFAULT_HEADER_HEIGHT = 22;
 
@@ -201,6 +206,51 @@ describe('ChartHolder', () => {
       { timeout: 5000 },
     );
   });
+
+  test.each([
+    { sliceNameOverride: 'Gender breakdown', title: 'Gender breakdown' },
+    { sliceNameOverride: undefined, title: 'Genders' },
+  ])(
+    'shows the chart title "$title" without header actions in presentation mode',
+    ({ sliceNameOverride, title }) => {
+      const originalUrl = window.location.href;
+      window.history.replaceState(
+        null,
+        '',
+        `?standalone=${DashboardStandaloneMode.Presentation}`,
+      );
+      try {
+        const store = createMockStore({
+          dashboardInfo: {
+            ...mockState.dashboardInfo,
+            superset_can_explore: true,
+          },
+        });
+        renderWrapper(store, {
+          fullSizeChartId: null,
+          component: {
+            ...defaultProps.component,
+            meta: {
+              ...defaultProps.component.meta,
+              sliceNameOverride,
+            },
+          },
+        });
+
+        expect(screen.getByTestId('chart-container')).toBeVisible();
+        const header = within(screen.getByTestId('slice-header'));
+        expect(header.getByText(title)).toBeVisible();
+        expect(
+          header.queryByRole('link', { hidden: true }),
+        ).not.toBeInTheDocument();
+        expect(
+          header.queryByRole('button', { hidden: true }),
+        ).not.toBeInTheDocument();
+      } finally {
+        window.history.replaceState(null, '', originalUrl);
+      }
+    },
+  );
 
   test('should calculate the default widthMultiple', async () => {
     const widthMultiple = 5;

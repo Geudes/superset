@@ -42,6 +42,7 @@ import {
   GRID_DEFAULT_CHART_WIDTH,
   GRID_COLUMN_COUNT,
   DASHBOARD_ROOT_ID,
+  DashboardStandaloneMode,
 } from 'src/dashboard/util/constants';
 import {
   DASHBOARD_HEADER_TYPE,
@@ -114,7 +115,10 @@ export const hydrateDashboard =
     const { metadata, position_data: positionData } = dashboard;
     const regularUrlParams = extractUrlParams('regular');
     const reservedUrlParams = extractUrlParams('reserved');
-    const editMode = reservedUrlParams.edit === 'true';
+    const editMode =
+      reservedUrlParams.edit === 'true' &&
+      getUrlParam(URL_PARAMS.standalone) !==
+        DashboardStandaloneMode.Presentation;
 
     charts.forEach((chartItem: HydrateChartData) => {
       // eslint-disable-next-line no-param-reassign

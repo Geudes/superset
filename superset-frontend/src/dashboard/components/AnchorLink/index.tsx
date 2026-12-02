@@ -18,6 +18,9 @@
  */
 import { useEffect } from 'react';
 import { t } from '@apache-superset/core/translation';
+import { URL_PARAMS } from 'src/constants';
+import { DashboardStandaloneMode } from 'src/dashboard/util/constants';
+import { getUrlParam } from 'src/utils/urlUtils';
 
 import URLShortLinkButton, {
   URLShortLinkButtonProps,
@@ -50,6 +53,8 @@ export default function AnchorLink({
 
   // will always scroll element into view if element id and url hash match
   const hash = getLocationHash();
+  const isPresentation =
+    getUrlParam(URL_PARAMS.standalone) === DashboardStandaloneMode.Presentation;
   useEffect(() => {
     if (hash && id === hash) {
       scrollAnchorIntoView(id);
@@ -65,7 +70,7 @@ export default function AnchorLink({
 
   return (
     <span className="anchor-link-container" id={id} data-test="anchor-link">
-      {showShortLinkButton && dashboardId && (
+      {showShortLinkButton && dashboardId && !isPresentation && (
         <URLShortLinkButton
           anchorLinkId={id}
           dashboardId={dashboardId}

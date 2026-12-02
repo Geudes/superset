@@ -132,6 +132,7 @@ export interface ChartRendererProps {
   postTransformProps?: (props: JsonObject) => JsonObject;
   source?: ChartSource;
   emitCrossFilters?: boolean;
+  disableContextMenu?: boolean;
   cacheBusterProp?: string;
   onChartStateChange?: (chartState: AgGridChartState) => void;
   suppressLoadingSpinner?: boolean;
@@ -311,6 +312,7 @@ class ChartRenderer extends Component<ChartRendererProps, ChartRendererState> {
         nextFormData.subcategories !== currentFormData.subcategories ||
         nextProps.cacheBusterProp !== this.props.cacheBusterProp ||
         nextProps.emitCrossFilters !== this.props.emitCrossFilters ||
+        nextProps.disableContextMenu !== this.props.disableContextMenu ||
         nextProps.postTransformProps !== this.props.postTransformProps ||
         hasMatrixifyChanges()
       );
@@ -383,6 +385,9 @@ class ChartRenderer extends Component<ChartRendererProps, ChartRendererState> {
     offsetY: number,
     filters?: ContextMenuFilters,
   ): void {
+    if (this.props.disableContextMenu) {
+      return;
+    }
     this.contextMenuRef.current?.open(offsetX, offsetY, filters);
     this.setState({ inContextMenu: true });
   }
@@ -414,6 +419,11 @@ class ChartRenderer extends Component<ChartRendererProps, ChartRendererState> {
 
   render(): ReactNode {
     const { chartAlert, chartStatus, chartId, emitCrossFilters } = this.props;
+    const showContextMenu =
+      this.state.showContextMenu && !this.props.disableContextMenu;
+    const hooks = this.props.disableContextMenu
+      ? { ...this.hooks, onContextMenu: undefined }
+      : this.hooks;
 
     const hasAnyErrors = this.props.queriesResponse?.some(item => item?.error);
     const hasValidPreviousData =
@@ -503,7 +513,7 @@ class ChartRenderer extends Component<ChartRendererProps, ChartRendererState> {
     const drillToDetailProps = getChartMetadataRegistry()
       .get(vizType)
       ?.behaviors.find(behavior => behavior === Behavior.DrillToDetail)
-      ? { inContextMenu: this.state.inContextMenu }
+      ? { inContextMenu: showContextMenu && this.state.inContextMenu }
       : {};
     // By pass no result component when server pagination is enabled & the table has:
     // - a backend search query, OR
@@ -521,7 +531,7 @@ class ChartRenderer extends Component<ChartRendererProps, ChartRendererState> {
 
     return (
       <>
-        {this.state.showContextMenu && (
+        {showContextMenu && (
           <ChartContextMenu
             ref={this.contextMenuRef}
             id={chartId}
@@ -532,7 +542,7 @@ class ChartRenderer extends Component<ChartRendererProps, ChartRendererState> {
         )}
         <div
           onContextMenu={
-            this.state.showContextMenu ? this.onContextMenuFallback : undefined
+            showContextMenu ? this.onContextMenuFallback : undefined
           }
         >
           <SuperChart
@@ -550,7 +560,7 @@ class ChartRenderer extends Component<ChartRendererProps, ChartRendererState> {
             ownState={ownState}
             filterState={filterState}
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            hooks={this.hooks as any}
+            hooks={hooks as any}
             behaviors={behaviors}
             queriesData={this.mutableQueriesResponse ?? undefined}
             onRenderSuccess={this.handleRenderSuccess}

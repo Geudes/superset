@@ -32,6 +32,7 @@ import { ModalTrigger } from '@superset-ui/core/components';
 import { MenuKeys, RootState } from 'src/dashboard/types';
 import { shallowEqual, useSelector } from 'react-redux';
 import { hasStatefulCharts } from 'src/dashboard/util/chartStateConverter';
+import { DashboardStandaloneMode } from 'src/dashboard/util/constants';
 
 export interface ShareMenuItemProps extends ComponentProps<
   typeof Menu.SubMenu
@@ -53,6 +54,7 @@ export interface ShareMenuItemProps extends ComponentProps<
   setOpenKeys?: (keys: string[] | undefined) => void;
   title: string;
   disabled?: boolean;
+  showFullscreenLink?: boolean;
   [key: string]: unknown;
 }
 
@@ -70,6 +72,7 @@ export const useShareMenuItems = (props: ShareMenuItemProps): MenuItem => {
     maxWidth,
     title,
     disabled,
+    showFullscreenLink,
     ...rest
   } = props;
   const sliceExists = !!(
@@ -87,7 +90,7 @@ export const useShareMenuItems = (props: ShareMenuItemProps): MenuItem => {
     shallowEqual,
   );
 
-  async function generateUrl() {
+  async function generateUrl(standalone?: DashboardStandaloneMode) {
     // Only include chart state for AG Grid tables
     const includeChartState =
       hasStatefulCharts(sliceEntities) &&
@@ -101,6 +104,7 @@ export const useShareMenuItems = (props: ShareMenuItemProps): MenuItem => {
       anchor: dashboardComponentId,
       chartStates: includeChartState ? chartStates : undefined,
       includeChartState,
+      ...(standalone === undefined ? {} : { standalone }),
     });
     if (!result?.url) {
       throw new Error('Failed to generate permalink URL');
@@ -108,9 +112,9 @@ export const useShareMenuItems = (props: ShareMenuItemProps): MenuItem => {
     return result.url;
   }
 
-  async function onCopyLink() {
+  async function copyLink(standalone?: DashboardStandaloneMode) {
     try {
-      await copyTextToClipboard(generateUrl);
+      await copyTextToClipboard(() => generateUrl(standalone));
       addSuccessToast(t('Copied to clipboard!'));
     } catch (error) {
       logging.error(error);
@@ -135,7 +139,7 @@ export const useShareMenuItems = (props: ShareMenuItemProps): MenuItem => {
     {
       key: MenuKeys.CopyLink,
       label: copyMenuItemTitle,
-      onClick: onCopyLink,
+      onClick: () => copyLink(),
     },
     {
       key: MenuKeys.ShareByEmail,
@@ -143,6 +147,14 @@ export const useShareMenuItems = (props: ShareMenuItemProps): MenuItem => {
       onClick: onShareByEmail,
     },
   ];
+
+  if (showFullscreenLink) {
+    children.splice(1, 0, {
+      key: MenuKeys.CopyFullscreenLink,
+      label: t('Copy fullscreen link'),
+      onClick: () => copyLink(DashboardStandaloneMode.Presentation),
+    });
+  }
 
   // Add embed code option if feature is enabled and chart data exists
   if (isEmbedCodeEnabled && sliceExists) {

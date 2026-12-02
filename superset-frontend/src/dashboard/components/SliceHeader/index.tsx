@@ -136,6 +136,14 @@ const ChartHeaderStyles = styled.div`
   `}
 `;
 
+export const SliceHeaderTitle = forwardRef<HTMLDivElement, { title: string }>(
+  ({ title }, ref) => (
+    <ChartHeaderStyles data-test="slice-header" ref={ref}>
+      <span className="header-title">{title}</span>
+    </ChartHeaderStyles>
+  ),
+);
+
 const SliceHeader = forwardRef<HTMLDivElement, SliceHeaderProps>(
   (
     {

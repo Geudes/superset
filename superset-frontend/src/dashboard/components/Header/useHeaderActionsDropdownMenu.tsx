@@ -149,6 +149,7 @@ export const useHeaderActionsMenu = ({
   const shareMenuItems = useShareMenuItems({
     title: t('Share'),
     disabled: isLoading,
+    showFullscreenLink: !editMode && !!dashboardInfo?.userId,
     url,
     dashboardId,
     dashboardComponentId,

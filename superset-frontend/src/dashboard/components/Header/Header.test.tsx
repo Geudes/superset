@@ -737,6 +737,28 @@ test('should have fullscreen option in dropdown', async () => {
   expect(screen.queryByText('Enter fullscreen')).not.toBeInTheDocument();
 });
 
+test('offers the fullscreen share link to viewers with permission to share', async () => {
+  setup({
+    dashboardInfo: {
+      ...initialState.dashboardInfo,
+      dash_share_perm: true,
+    },
+  });
+  await openActionsDropdown();
+  userEvent.hover(screen.getByText('Share'));
+
+  await waitFor(() =>
+    expect(screen.getByText('Copy fullscreen link')).toBeVisible(),
+  );
+});
+
+test('does not offer sharing to viewers without permission to share', async () => {
+  setup();
+  await openActionsDropdown();
+
+  expect(screen.queryByText('Share')).not.toBeInTheDocument();
+});
+
 test('should render MetadataBar when not in edit mode and not embedded', () => {
   const state = {
     dashboardInfo: {

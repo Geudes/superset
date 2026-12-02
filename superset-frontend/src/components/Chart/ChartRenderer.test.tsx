@@ -46,6 +46,9 @@ jest.mock('@superset-ui/core', () => ({
     <div
       data-test="mock-super-chart"
       data-is-refreshing={isRefreshing ? 'true' : 'false'}
+      data-has-context-menu={
+        typeof (props.hooks as JsonObject)?.onContextMenu === 'function'
+      }
     >
       {JSON.stringify(postTransformProps(props).formData)}
     </div>
@@ -135,6 +138,29 @@ test('should render chart context menu', () => {
     <ChartRenderer {...(requiredProps as ChartRendererProps)} />,
   );
   expect(getByTestId('mock-chart-context-menu')).toBeInTheDocument();
+});
+
+test('removes the context menu and chart plugin hook when context menus are disabled', () => {
+  const props: ChartRendererProps = {
+    ...(requiredProps as ChartRendererProps),
+    queriesResponse: [],
+    chartStatus: 'rendered',
+  };
+  const { getByTestId, queryByTestId, rerender } = render(
+    <ChartRenderer {...props} />,
+  );
+  expect(getByTestId('mock-super-chart')).toHaveAttribute(
+    'data-has-context-menu',
+    'true',
+  );
+
+  rerender(<ChartRenderer {...props} disableContextMenu />);
+
+  expect(queryByTestId('mock-chart-context-menu')).not.toBeInTheDocument();
+  expect(getByTestId('mock-super-chart')).toHaveAttribute(
+    'data-has-context-menu',
+    'false',
+  );
 });
 
 test('should not render chart context menu if the context menu is suppressed for given viz plugin', () => {
