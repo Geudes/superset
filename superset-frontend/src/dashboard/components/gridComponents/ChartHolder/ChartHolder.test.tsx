@@ -29,6 +29,7 @@ import {
   waitFor,
   fireEvent,
   userEvent,
+  within,
 } from 'spec/helpers/testing-library';
 import { nativeFiltersInfo } from 'src/dashboard/fixtures/mockNativeFilters';
 import newComponentFactory from 'src/dashboard/util/newComponentFactory';
@@ -206,38 +207,50 @@ describe('ChartHolder', () => {
     );
   });
 
-  test('shows the chart without its management controls in presentation mode', () => {
-    const originalUrl = window.location.href;
-    window.history.replaceState(
-      null,
-      '',
-      `?standalone=${DashboardStandaloneMode.Presentation}`,
-    );
-    try {
-      const store = createMockStore({
-        dashboardInfo: {
-          ...mockState.dashboardInfo,
-          superset_can_explore: true,
-        },
-      });
-      renderWrapper(store, {
-        fullSizeChartId: null,
-        component: {
-          ...defaultProps.component,
-          meta: { ...defaultProps.component.meta, sliceName: 'Genders' },
-        },
-      });
+  test.each([
+    { sliceNameOverride: 'Gender breakdown', title: 'Gender breakdown' },
+    { sliceNameOverride: undefined, title: 'Genders' },
+  ])(
+    'shows the chart title "$title" without header actions in presentation mode',
+    ({ sliceNameOverride, title }) => {
+      const originalUrl = window.location.href;
+      window.history.replaceState(
+        null,
+        '',
+        `?standalone=${DashboardStandaloneMode.Presentation}`,
+      );
+      try {
+        const store = createMockStore({
+          dashboardInfo: {
+            ...mockState.dashboardInfo,
+            superset_can_explore: true,
+          },
+        });
+        renderWrapper(store, {
+          fullSizeChartId: null,
+          component: {
+            ...defaultProps.component,
+            meta: {
+              ...defaultProps.component.meta,
+              sliceNameOverride,
+            },
+          },
+        });
 
-      expect(screen.getByTestId('chart-container')).toBeVisible();
-      expect(screen.queryByTestId('slice-header')).not.toBeInTheDocument();
-      expect(screen.queryByText('Genders')).not.toBeInTheDocument();
-      expect(
-        screen.queryByRole('button', { name: 'More Options' }),
-      ).not.toBeInTheDocument();
-    } finally {
-      window.history.replaceState(null, '', originalUrl);
-    }
-  });
+        expect(screen.getByTestId('chart-container')).toBeVisible();
+        const header = within(screen.getByTestId('slice-header'));
+        expect(header.getByText(title)).toBeVisible();
+        expect(
+          header.queryByRole('link', { hidden: true }),
+        ).not.toBeInTheDocument();
+        expect(
+          header.queryByRole('button', { hidden: true }),
+        ).not.toBeInTheDocument();
+      } finally {
+        window.history.replaceState(null, '', originalUrl);
+      }
+    },
+  );
 
   test('should calculate the default widthMultiple', async () => {
     const widthMultiple = 5;

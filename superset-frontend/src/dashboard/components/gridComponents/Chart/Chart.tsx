@@ -59,7 +59,7 @@ import { useIsAutoRefreshing } from 'src/dashboard/contexts/AutoRefreshContext';
 import { DashboardStandaloneMode } from 'src/dashboard/util/constants';
 import { getUrlParam } from 'src/utils/urlUtils';
 
-import SliceHeader from '../../SliceHeader';
+import SliceHeader, { SliceHeaderTitle } from '../../SliceHeader';
 import MissingChart from '../../MissingChart';
 
 import {
@@ -363,7 +363,7 @@ const Chart = (props: ChartProps) => {
     : null;
 
   const getChartHeight = useCallback((): number => {
-    const headerHeight = isPresentation ? 0 : getHeaderHeight();
+    const headerHeight = getHeaderHeight();
     const queriedLabelHeight =
       showChartTimestamps && queriedDttm != null ? QUERIED_LABEL_HEIGHT : 0;
     return Math.max(
@@ -372,7 +372,6 @@ const Chart = (props: ChartProps) => {
     );
   }, [
     getHeaderHeight,
-    isPresentation,
     height,
     descriptionHeight,
     queriedDttm,
@@ -662,7 +661,12 @@ const Chart = (props: ChartProps) => {
       data-test-viz-type={slice.viz_type}
       data-test-chart-name={slice.slice_name}
     >
-      {!isPresentation && (
+      {isPresentation ? (
+        <SliceHeaderTitle
+          ref={headerRef}
+          title={props.sliceName || slice.slice_name}
+        />
+      ) : (
         <SliceHeader
           ref={headerRef}
           slice={sliceForHeader}
