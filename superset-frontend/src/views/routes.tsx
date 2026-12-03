@@ -196,6 +196,14 @@ type Routes = {
 
 export const routes: Routes = [
   {
+    path: '/team-dashboards/:slug/',
+    Component: lazy(() => import('src/pages/TeamDashboards/Detail')),
+  },
+  {
+    path: '/team-dashboards/',
+    Component: lazy(() => import('src/pages/TeamDashboards/Catalog')),
+  },
+  {
     path: '/redirect/',
     Component: RedirectWarning,
   },

@@ -285,6 +285,7 @@ class SupersetSecurityManager(  # pylint: disable=too-many-public-methods
     } | READ_ONLY_MODEL_VIEWS
 
     ADMIN_ONLY_VIEW_MENUS = {
+        "TeamDashboard",
         "Access Requests",
         "Action Logs",
         "Extensions",

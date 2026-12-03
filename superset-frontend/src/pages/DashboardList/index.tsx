@@ -150,6 +150,11 @@ function DashboardList(props: DashboardListProps) {
     state => state.user,
   );
   const canReadTag = findPermission('can_read', 'Tag', roles);
+  const canBrowseTeamDashboards = findPermission(
+    'can_catalog',
+    'TeamDashboard',
+    roles,
+  );
 
   const {
     state: {
@@ -739,7 +744,22 @@ function DashboardList(props: DashboardListProps) {
   }
   return (
     <>
-      <SubMenu name={t('Dashboards')} buttons={subMenuButtons} />
+      <SubMenu
+        name={t('Dashboards')}
+        buttons={subMenuButtons}
+        tabs={
+          canBrowseTeamDashboards
+            ? [
+                {
+                  name: 'team-dashboards',
+                  label: 'Дашборды команды',
+                  url: '/team-dashboards/',
+                  usesRouter: true,
+                },
+              ]
+            : undefined
+        }
+      />
       <ConfirmStatusChange
         title={t('Please confirm')}
         description={t(
