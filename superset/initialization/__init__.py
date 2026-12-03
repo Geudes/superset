@@ -433,7 +433,9 @@ class SupersetAppInitializer:  # pylint: disable=too-many-public-methods
         #
         from superset.views.team_dashboards import TeamDashboardView
 
-        appbuilder.add_view(TeamDashboardView, "Team dashboards", label="Дашборды команды")
+        appbuilder.add_view(
+            TeamDashboardView, "Team dashboards", label="Дашборды команды"
+        )
         appbuilder.add_view_no_menu(Api)
         appbuilder.add_view_no_menu(Dashboard)
         appbuilder.add_view_no_menu(Datasource)
